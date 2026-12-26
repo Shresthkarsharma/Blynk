@@ -10,12 +10,16 @@ import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.example.bluetooth.BluetoothBatteryReader
 import com.example.bluetooth.BluetoothEventBus
 import com.example.bluetooth.BluetoothEventReceiver
+import com.example.bluetooth.BluetoothMonitorService
 import com.example.bluetooth.PopupTriggerEvent
 import com.example.bluetooth.PopupTriggerReason
+import com.example.ui.popup.FloatingOverlayWindowManager
 import com.example.data.db.AuraPodDatabase
 import com.example.data.db.DeviceRepository
 import com.example.data.db.GifImportResult
@@ -45,6 +49,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSettings
 import java.io.ByteArrayInputStream
 import java.io.File
 
@@ -621,5 +626,190 @@ class BlynkRobolectricTest {
         val view = shadowManager.getViewFor(widgetId)
         assertNotNull(view)
         assertEquals(64, device.effectiveBattery)
+    }
+
+    @Test
+    fun bluetoothEventReceiver_transitionalStatesDoNotDropConnectedOrDisconnected() = runBlocking {
+        val originalDelay = BluetoothEventReceiver.bondCheckRetryDelayMs
+        BluetoothEventReceiver.bondCheckRetryDelayMs = 1L
+        val db = AuraPodDatabase.getInstance(context)
+        val mac = "AA:BB:CC:DD:EE:66"
+        try {
+            Shadows.shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT)
+            val btManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+            val adapter: BluetoothAdapter = btManager.adapter
+            val device = adapter.getRemoteDevice(mac)
+            Shadows.shadowOf(device).setName("Bose QC Ultra")
+            Shadows.shadowOf(adapter).setBondedDevices(setOf(device))
+
+            val receiver = BluetoothEventReceiver()
+            // STATE_CONNECTING immediately followed by STATE_CONNECTED must NOT drop CONNECTED.
+            receiver.onReceive(
+                context,
+                Intent(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED).apply {
+                    putExtra(BluetoothDevice.EXTRA_DEVICE, device)
+                    putExtra(BluetoothAdapter.EXTRA_CONNECTION_STATE, BluetoothAdapter.STATE_CONNECTING)
+                }
+            )
+            receiver.onReceive(
+                context,
+                Intent(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED).apply {
+                    putExtra(BluetoothDevice.EXTRA_DEVICE, device)
+                    putExtra(BluetoothAdapter.EXTRA_CONNECTION_STATE, BluetoothAdapter.STATE_CONNECTED)
+                }
+            )
+
+            var connectedSaved: DeviceProfile? = null
+            repeat(40) {
+                connectedSaved = db.deviceDao().getDeviceByMac(mac)
+                if (connectedSaved?.connectionStatus == ConnectionStatus.CONNECTED) return@repeat
+                delay(50L)
+            }
+            assertNotNull(connectedSaved)
+            assertEquals(ConnectionStatus.CONNECTED, connectedSaved!!.connectionStatus)
+            val connectPopup = BluetoothEventBus.consumePendingPopup()
+            assertNotNull(connectPopup)
+            assertEquals(PopupTriggerReason.CONNECTED, connectPopup!!.reason)
+
+            // STATE_DISCONNECTING immediately followed by STATE_DISCONNECTED must NOT drop DISCONNECTED.
+            receiver.onReceive(
+                context,
+                Intent(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED).apply {
+                    putExtra(BluetoothDevice.EXTRA_DEVICE, device)
+                    putExtra(BluetoothAdapter.EXTRA_CONNECTION_STATE, BluetoothAdapter.STATE_DISCONNECTING)
+                }
+            )
+            receiver.onReceive(
+                context,
+                Intent(BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED).apply {
+                    putExtra(BluetoothDevice.EXTRA_DEVICE, device)
+                    putExtra(BluetoothAdapter.EXTRA_CONNECTION_STATE, BluetoothAdapter.STATE_DISCONNECTED)
+                }
+            )
+
+            var disconnectedSaved: DeviceProfile? = null
+            repeat(40) {
+                disconnectedSaved = db.deviceDao().getDeviceByMac(mac)
+                if (disconnectedSaved?.connectionStatus == ConnectionStatus.DISCONNECTED) return@repeat
+                delay(50L)
+            }
+            assertNotNull(disconnectedSaved)
+            assertEquals(ConnectionStatus.DISCONNECTED, disconnectedSaved!!.connectionStatus)
+            assertFalse(disconnectedSaved.isCharging)
+        } finally {
+            BluetoothEventReceiver.bondCheckRetryDelayMs = originalDelay
+            db.deviceDao().getDeviceByMac(mac)?.let {
+                db.deviceDao().deleteDeviceById(it.id)
+            }
+        }
+    }
+
+    @Test
+    fun deviceDao_updateConnectionStatus_clearsChargingOnDisconnect() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AuraPodDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val id = db.deviceDao().insertDevice(
+                DeviceProfile(
+                    macAddress = "AA:BB:CC:DD:EE:91",
+                    name = "Charge Test Buds",
+                    brand = "Sony",
+                    connectionStatusName = ConnectionStatus.CONNECTED.name,
+                    primaryBattery = 18,
+                    isCharging = true
+                )
+            )
+            db.deviceDao().updateConnectionStatus(id, ConnectionStatus.DISCONNECTED.name, 123_456L)
+            val updated = db.deviceDao().getDeviceById(id)!!
+            assertEquals(ConnectionStatus.DISCONNECTED, updated.connectionStatus)
+            assertFalse(updated.isCharging)
+            assertEquals(123_456L, updated.lastSyncedAt)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun refreshLiveBattery_disconnectedDeviceDoesNotRefreshTimestampFromCachedTelemetry() = runBlocking {
+        Shadows.shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT)
+        val db = Room.inMemoryDatabaseBuilder(context, AuraPodDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repo = DeviceRepository(context, db.deviceDao(), db.gifAnimationDao())
+            val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+            val adapter = bluetoothManager.adapter
+            val mac = "AA:BB:CC:DD:EE:92"
+            val remote = adapter.getRemoteDevice(mac)
+            Shadows.shadowOf(remote).setName("Stale Cache Buds")
+            Shadows.shadowOf(adapter).setBondedDevices(setOf(remote))
+
+            val oldTimestamp = System.currentTimeMillis() - 60_000L
+            BluetoothBatteryReader.recordPublicTelemetry(
+                macAddress = mac,
+                batteryLevel = 84,
+                isCharging = true,
+                nowMs = System.currentTimeMillis()
+            )
+            val id = db.deviceDao().insertDevice(
+                DeviceProfile(
+                    macAddress = mac,
+                    name = "Stale Cache Buds",
+                    brand = "Sony",
+                    connectionStatusName = ConnectionStatus.DISCONNECTED.name,
+                    primaryBattery = 50,
+                    isCharging = false,
+                    batteryUpdatedAt = oldTimestamp
+                )
+            )
+            val existing = db.deviceDao().getDeviceById(id)!!
+            val result = repo.refreshLiveBattery(existing)
+            val updated = result.updatedDevice!!
+            assertNull(result.batteryLevel)
+            assertEquals(oldTimestamp, updated.batteryUpdatedAt)
+            assertEquals(50, updated.primaryBattery)
+            assertFalse(updated.isCharging)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun bluetoothMonitorService_canStartFromCurrentContext_requiresActiveOverlayOnApi35() {
+        BluetoothEventBus.isAppForeground = false
+        ShadowSettings.setCanDrawOverlays(true)
+        try {
+            assertTrue(FloatingOverlayWindowManager.canDrawOverlays(context))
+            assertFalse(FloatingOverlayWindowManager.isOverlayActive)
+            // On SDK 35+/36, SYSTEM_ALERT_WINDOW alone is insufficient without a visible overlay window.
+            assertFalse(BluetoothMonitorService.canStartFromCurrentContext(context, fromExemptContext = false))
+            // Exempt contexts (e.g. BOOT_COMPLETED / MY_PACKAGE_REPLACED) are still allowed.
+            assertTrue(BluetoothMonitorService.canStartFromCurrentContext(context, fromExemptContext = true))
+        } finally {
+            ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
+    @Test
+    fun floatingOverlayWindowManager_offMainThreadReturnsActualResult() {
+        var offMainResult: Boolean? = null
+        val worker = Thread {
+            offMainResult = FloatingOverlayWindowManager.showOverlayWindow(
+                context = context,
+                event = PopupTriggerEvent(deviceId = 1L, reason = PopupTriggerReason.CONNECTED)
+            )
+        }
+        worker.start()
+        // Drain posted main-looper runnable so the latch completes cleanly without timing out.
+        var attempts = 0
+        while (worker.isAlive && attempts < 100) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10L)
+            attempts++
+        }
+        worker.join(2_000L)
+        assertFalse(worker.isAlive)
+        assertEquals(false, offMainResult)
     }
 }

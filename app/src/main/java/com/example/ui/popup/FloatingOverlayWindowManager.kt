@@ -61,6 +61,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Displays the floating Blynk bottom popup card directly over the Home Screen and other apps
@@ -248,11 +251,26 @@ object FloatingOverlayWindowManager {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             return showOverlayWindowOnMain(appContext, event, initialDevice, isFromPreview)
         }
-        val canDraw = canDrawOverlays(appContext)
-        mainHandler.post {
-            showOverlayWindowOnMain(appContext, event, initialDevice, isFromPreview)
+        val result = AtomicBoolean(false)
+        val latch = CountDownLatch(1)
+        val posted = mainHandler.post {
+            try {
+                result.set(showOverlayWindowOnMain(appContext, event, initialDevice, isFromPreview))
+            } finally {
+                latch.countDown()
+            }
         }
-        return canDraw
+        if (!posted) return false
+        return try {
+            if (latch.await(1_500L, TimeUnit.MILLISECONDS)) {
+                result.get()
+            } else {
+                false
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        }
     }
 
     private fun showOverlayWindowOnMain(

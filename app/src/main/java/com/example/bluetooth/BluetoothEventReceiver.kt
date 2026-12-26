@@ -96,10 +96,52 @@ class BluetoothEventReceiver : BroadcastReceiver() {
         val device: BluetoothDevice = extractBluetoothDeviceSafely(intent) ?: return
         val mac = InputSanitizer.sanitizeMacAddress(runCatching { device.address }.getOrNull()) ?: return
 
-        val isNewlyBonded = action == BluetoothDevice.ACTION_BOND_STATE_CHANGED &&
+        val isBondStateChanged = action == BluetoothDevice.ACTION_BOND_STATE_CHANGED
+        val bondState = if (isBondStateChanged) {
             runCatching {
                 intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR)
-            }.getOrDefault(BluetoothDevice.ERROR) == BluetoothDevice.BOND_BONDED
+            }.getOrDefault(BluetoothDevice.ERROR)
+        } else {
+            BluetoothDevice.ERROR
+        }
+        val isNewlyBonded = isBondStateChanged && bondState == BluetoothDevice.BOND_BONDED
+        if (isBondStateChanged && !isNewlyBonded) return
+
+        val isProfileStateAction = action == BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED ||
+            action == BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED ||
+            action == BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED ||
+            action == ACTION_LE_AUDIO_CONNECTION_STATE_CHANGED
+        val profileState = if (isProfileStateAction) {
+            runCatching {
+                if (action == BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED) {
+                    intent.getIntExtra(BluetoothAdapter.EXTRA_CONNECTION_STATE, -1)
+                } else {
+                    intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)
+                }
+            }.getOrDefault(-1)
+        } else {
+            -1
+        }
+        if (isProfileStateAction) {
+            val isConnectedEvent = profileState == BluetoothProfile.STATE_CONNECTED ||
+                profileState == BluetoothAdapter.STATE_CONNECTED
+            val isDisconnectedEvent = profileState == BluetoothProfile.STATE_DISCONNECTED ||
+                profileState == BluetoothAdapter.STATE_DISCONNECTED
+            // Ignore transitional CONNECTING / DISCONNECTING broadcasts so they never consume the cooldown slot.
+            if (!isConnectedEvent && !isDisconnectedEvent) return
+        }
+
+        val eventStateKey = when {
+            isBondStateChanged -> bondState.toString()
+            isProfileStateAction -> profileState.toString()
+            action == BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT -> {
+                runCatching {
+                    intent.getStringExtra(BluetoothHeadset.EXTRA_VENDOR_SPECIFIC_HEADSET_EVENT_CMD)
+                }.getOrNull().orEmpty()
+            }
+            else -> ""
+        }
+        val cooldownKey = if (eventStateKey.isNotEmpty()) "$mac:$action:$eventStateKey" else "$mac:$action"
 
         if (!isNewlyBonded && !BluetoothBatteryReader.isBondedDevice(context, mac)) return
 
@@ -110,7 +152,7 @@ class BluetoothEventReceiver : BroadcastReceiver() {
             try {
                 withTimeoutOrNull(8_000L) {
                     if (!isBondedAfterEvent(appContext, mac)) return@withTimeoutOrNull
-                    if (!eventLimiter.tryAcquire("$mac:$action")) return@withTimeoutOrNull
+                    if (!eventLimiter.tryAcquire(cooldownKey)) return@withTimeoutOrNull
                     val repo = DeviceRepository.getInstance(appContext)
                     val savedSnapshot = repo.getSnapshot()
                     val decision = BluetoothDeviceTriggerFilter.evaluate(
@@ -173,14 +215,6 @@ class BluetoothEventReceiver : BroadcastReceiver() {
                         BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED,
                         BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED,
                         ACTION_LE_AUDIO_CONNECTION_STATE_CHANGED -> {
-                            val profileState = runCatching {
-                                if (action == BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED) {
-                                    intent.getIntExtra(BluetoothAdapter.EXTRA_CONNECTION_STATE, -1)
-                                } else {
-                                    intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)
-                                }
-                            }.getOrDefault(-1)
-
                             val isConnectedEvent = profileState == BluetoothProfile.STATE_CONNECTED ||
                                 profileState == BluetoothAdapter.STATE_CONNECTED
                             val isDisconnectedEvent = profileState == BluetoothProfile.STATE_DISCONNECTED ||

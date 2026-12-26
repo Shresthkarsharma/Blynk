@@ -92,6 +92,7 @@ fun AlertsScreen(
     onToggleSpecificDevicesOnly: (Boolean) -> Unit,
     onToggleDeviceAutoPopup: (deviceId: Long, enabled: Boolean) -> Unit,
     onRequestOverlayPermission: () -> Unit,
+    onRequestNotificationPermission: () -> Unit = {},
     onTestHomeOverlay: (DeviceProfile) -> Unit,
     onUpdateAlertSettings: (deviceId: Long, enabled: Boolean, threshold: Int) -> Unit,
     onPreviewLowBatteryPopup: (DeviceProfile) -> Unit,
@@ -276,6 +277,7 @@ fun AlertsScreen(
                         device = device,
                         onToggleAutoPopup = { onToggleDeviceAutoPopup(device.id, it) },
                         onUpdateAlertSettings = { en, th -> onUpdateAlertSettings(device.id, en, th) },
+                        onRequestNotificationPermission = onRequestNotificationPermission,
                         onPreviewLowBattery = { onPreviewLowBatteryPopup(device) }
                     )
                 }
@@ -392,6 +394,7 @@ private fun DeviceAlertRuleCard(
     device: DeviceProfile,
     onToggleAutoPopup: (Boolean) -> Unit,
     onUpdateAlertSettings: (enabled: Boolean, threshold: Int) -> Unit,
+    onRequestNotificationPermission: () -> Unit,
     onPreviewLowBattery: () -> Unit
 ) {
     val accent = Color(device.accentColorArgb)
@@ -476,7 +479,12 @@ private fun DeviceAlertRuleCard(
             subtitle = "Warn below ${device.lowBatteryThreshold}%",
             checked = device.lowBatteryAlertsEnabled,
             accent = accent,
-            onCheckedChange = { enabled -> onUpdateAlertSettings(enabled, device.lowBatteryThreshold) },
+            onCheckedChange = { enabled ->
+                if (enabled && !device.lowBatteryAlertsEnabled) {
+                    onRequestNotificationPermission()
+                }
+                onUpdateAlertSettings(enabled, device.lowBatteryThreshold)
+            },
             switchTag = "alert_switch_${device.id}"
         )
 

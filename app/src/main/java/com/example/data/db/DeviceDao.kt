@@ -153,6 +153,7 @@ interface DeviceDao {
         """
         UPDATE device_profiles
         SET connectionStatusName = :connectionStatusName,
+            isCharging = CASE WHEN :connectionStatusName = 'DISCONNECTED' THEN 0 ELSE isCharging END,
             lastSyncedAt = :lastSyncedAt
         WHERE id = :id
         """
@@ -170,6 +171,7 @@ interface DeviceDao {
         rightBattery: Int?,
         caseBattery: Int?,
         isCharging: Boolean? = null,
+        batteryUpdatedAtMs: Long? = null,
         nowMs: Long
     ): DeviceProfile {
         val existing = getDeviceByMac(macAddress)
@@ -183,6 +185,7 @@ interface DeviceDao {
                 rightBattery = rightBattery,
                 caseBattery = caseBattery,
                 isCharging = isCharging,
+                batteryUpdatedAtMs = batteryUpdatedAtMs,
                 nowMs = nowMs
             )
         }
@@ -203,6 +206,7 @@ interface DeviceDao {
             rightBattery = rightBattery,
             caseBattery = caseBattery,
             isCharging = isCharging,
+            batteryUpdatedAtMs = batteryUpdatedAtMs,
             nowMs = nowMs
         )
     }
@@ -216,6 +220,7 @@ interface DeviceDao {
         rightBattery: Int?,
         caseBattery: Int?,
         isCharging: Boolean?,
+        batteryUpdatedAtMs: Long?,
         nowMs: Long
     ): DeviceProfile {
         val hasFreshBattery = primaryBattery != null || leftBattery != null || rightBattery != null || caseBattery != null
@@ -241,7 +246,7 @@ interface DeviceDao {
         } else {
             existing.lowBatteryAlertDispatched
         }
-        val nextBatteryTime = if (hasFreshBattery) nowMs else existing.batteryUpdatedAt
+        val nextBatteryTime = if (hasFreshBattery) (batteryUpdatedAtMs ?: nowMs) else existing.batteryUpdatedAt
 
         updateBluetoothTelemetry(
             id = existing.id,

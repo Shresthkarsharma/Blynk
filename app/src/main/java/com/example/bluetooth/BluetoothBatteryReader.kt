@@ -330,25 +330,24 @@ object BluetoothBatteryReader {
                 }
             }
         } else if (command.equals("+XEVENT", ignoreCase = true)) {
-            // Plantronics / HFP AT+XEVENT=BATTERY,<level>,<numLevels>[,<charging>,...]
+            // Plantronics / HFP AT+XEVENT=BATTERY,<Level>,<NumberOfLevel>,<MinutesOfTalk>,<IsCharging>
             if (args.size >= 3 && args[0].toString().equals("BATTERY", ignoreCase = true)) {
                 val level = args[1].toString().trim().toIntOrNull()
-                val scale = args[2].toString().trim().toIntOrNull()
-                val battery = if (level != null && scale != null && scale > 0 && level in 0..scale) {
-                    ((level * 100) / scale).coerceIn(0, 100)
+                val numLevels = args[2].toString().trim().toIntOrNull()
+                val battery = if (level != null && numLevels != null && numLevels > 1 && level in 0 until numLevels) {
+                    ((level * 100) / (numLevels - 1)).coerceIn(0, 100)
                 } else {
-                    null
+                    return null
                 }
-                val charging = args.getOrNull(3)?.toString()?.trim()?.lowercase()?.let { flag ->
+                // args[3] is MinutesOfTalk (not charging); IsCharging is args[4].
+                val charging = args.getOrNull(4)?.toString()?.trim()?.lowercase()?.let { flag ->
                     when (flag) {
                         "1", "true", "charging" -> true
                         "0", "false", "discharging" -> false
                         else -> null
                     }
                 }
-                if (battery != null || charging != null) {
-                    return HfpVendorTelemetry(batteryLevel = battery, isCharging = charging)
-                }
+                return HfpVendorTelemetry(batteryLevel = battery, isCharging = charging)
             }
         }
         return null

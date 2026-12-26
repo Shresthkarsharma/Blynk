@@ -195,19 +195,42 @@ class BlynkCoreUnitTest {
         assertEquals(50, undockedApple?.batteryLevel)
         assertEquals(false, undockedApple?.isCharging)
 
-        val chargingPlantronics = BluetoothBatteryReader.parseHfpVendorTelemetryArgs(
+        // AOSP Plantronics AT+XEVENT=BATTERY,<Level>,<NumberOfLevel>,<MinutesOfTalk>,<IsCharging>
+        val fullChargingPlantronics = BluetoothBatteryReader.parseHfpVendorTelemetryArgs(
             "+XEVENT",
-            arrayOf("BATTERY", "3", "5", "1")
+            arrayOf("BATTERY", "4", "5", "120", "1")
         )
-        assertEquals(60, chargingPlantronics?.batteryLevel)
-        assertEquals(true, chargingPlantronics?.isCharging)
+        assertEquals(100, fullChargingPlantronics?.batteryLevel)
+        assertEquals(true, fullChargingPlantronics?.isCharging)
 
+        // MinutesOfTalk = "1" in args[3] must NOT be misread as charging when IsCharging (args[4]) is "0".
         val dischargingPlantronics = BluetoothBatteryReader.parseHfpVendorTelemetryArgs(
             "+XEVENT",
-            arrayOf("BATTERY", "2", "5", "0")
+            arrayOf("BATTERY", "2", "5", "1", "0")
         )
-        assertEquals(40, dischargingPlantronics?.batteryLevel)
+        assertEquals(50, dischargingPlantronics?.batteryLevel)
         assertEquals(false, dischargingPlantronics?.isCharging)
+
+        val emptyPlantronics = BluetoothBatteryReader.parseHfpVendorTelemetryArgs(
+            "+XEVENT",
+            arrayOf("BATTERY", "0", "5", "0", "0")
+        )
+        assertEquals(0, emptyPlantronics?.batteryLevel)
+        assertEquals(false, emptyPlantronics?.isCharging)
+
+        val missingChargingFlagPlantronics = BluetoothBatteryReader.parseHfpVendorTelemetryArgs(
+            "+XEVENT",
+            arrayOf("BATTERY", "3", "4", "60")
+        )
+        assertEquals(100, missingChargingFlagPlantronics?.batteryLevel)
+        assertNull(missingChargingFlagPlantronics?.isCharging)
+
+        assertNull(
+            BluetoothBatteryReader.parseHfpVendorTelemetryArgs(
+                "+XEVENT",
+                arrayOf("BATTERY", "5", "5", "60", "0")
+            )
+        )
 
         assertNull(BluetoothBatteryReader.parseHfpVendorBatteryArgs("+IPHONEACCEV", arrayOf(1, 1, 99)))
         assertNull(BluetoothBatteryReader.parseHfpVendorBatteryArgs("+UNKNOWN", arrayOf(1, 1, 5)))

@@ -75,7 +75,8 @@ class DeviceRepository(
         leftBattery: Int? = null,
         rightBattery: Int? = null,
         caseBattery: Int? = null,
-        isCharging: Boolean? = null
+        isCharging: Boolean? = null,
+        batteryUpdatedAtMs: Long? = null
     ): DeviceProfile {
         val validMac = InputSanitizer.sanitizeMacAddress(macAddress)
             ?: throw IllegalArgumentException("Invalid Bluetooth MAC address")
@@ -133,7 +134,7 @@ class DeviceRepository(
                     connectionStatusName = connectionStatus.name,
                     isManualEntry = false,
                     lastSyncedAt = now,
-                    batteryUpdatedAt = if (hasFreshBattery) now else null
+                    batteryUpdatedAt = if (hasFreshBattery) (batteryUpdatedAtMs ?: now) else null
                 )
             },
             resolvedNameFor = { existing ->
@@ -145,6 +146,7 @@ class DeviceRepository(
             rightBattery = safeRight,
             caseBattery = safeCase,
             isCharging = isCharging,
+            batteryUpdatedAtMs = batteryUpdatedAtMs,
             nowMs = now
         )
         AuraPodWidgetProvider.requestWidgetUpdate(appContext)
@@ -165,11 +167,20 @@ class DeviceRepository(
         val bondedMatch = BluetoothBatteryReader.getBondedAudioDevices(appContext)
             .firstOrNull { it.macAddress.equals(mac, ignoreCase = true) }
         val connected = bondedMatch?.isConnected == true
-        val publicCached = BluetoothBatteryReader.getCachedPublicTelemetry(mac)
-        val battery = bondedMatch?.batteryLevel
-            ?: (if (connected) BluetoothBatteryReader.readBleGattBatteryLevel(appContext, mac) else null)
-            ?: publicCached?.batteryLevel
-        val charging = if (connected) (publicCached?.isCharging ?: bondedMatch?.isCharging) else false
+        val publicCached = if (connected) BluetoothBatteryReader.getCachedPublicTelemetry(mac) else null
+        val freshBattery = if (connected) {
+            bondedMatch.batteryLevel
+                ?: BluetoothBatteryReader.readBleGattBatteryLevel(appContext, mac)
+        } else {
+            null
+        }
+        val battery = freshBattery ?: publicCached?.batteryLevel
+        val batteryTimestampMs = when {
+            freshBattery != null -> System.currentTimeMillis()
+            publicCached?.batteryLevel != null -> publicCached.updatedAtMs
+            else -> null
+        }
+        val charging = if (connected) (publicCached?.isCharging ?: bondedMatch.isCharging) else false
 
         val status = if (bondedMatch != null) {
             if (connected) ConnectionStatus.CONNECTED else ConnectionStatus.DISCONNECTED
@@ -177,15 +188,23 @@ class DeviceRepository(
             device.connectionStatus
         }
 
-        val updated = if (battery != null || status != device.connectionStatus || (charging != null && charging != device.isCharging)) {
+        val hasNewerBatteryTimestamp = batteryTimestampMs != null &&
+            (device.batteryUpdatedAt == null || batteryTimestampMs > device.batteryUpdatedAt)
+        val shouldPersist = freshBattery != null ||
+            status != device.connectionStatus ||
+            (charging != null && charging != device.isCharging) ||
+            (publicCached?.batteryLevel != null && hasNewerBatteryTimestamp)
+
+        val updated = if (shouldPersist) {
             upsertFromBluetooth(
                 macAddress = mac,
                 rawName = device.name,
                 connectionStatus = status,
-                batteryLevel = battery,
-                isCharging = charging
+                batteryLevel = if (freshBattery != null || hasNewerBatteryTimestamp) battery else null,
+                isCharging = charging,
+                batteryUpdatedAtMs = batteryTimestampMs
             ).also { saved ->
-                if (battery != null) {
+                if (freshBattery != null || hasNewerBatteryTimestamp) {
                     AuraPodNotifier.evaluateLowBatteryAndNotify(appContext, this, saved)
                 }
             }

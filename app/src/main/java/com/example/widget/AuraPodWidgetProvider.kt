@@ -158,7 +158,10 @@ class AuraPodWidgetProvider : AppWidgetProvider() {
                             }
                             if (liveStatus != device.connectionStatus) {
                                 dao.updateConnectionStatus(device.id, liveStatus.name, System.currentTimeMillis())
-                                device.copy(connectionStatusName = liveStatus.name)
+                                device.copy(
+                                    connectionStatusName = liveStatus.name,
+                                    isCharging = if (liveStatus == ConnectionStatus.DISCONNECTED) false else device.isCharging
+                                )
                             } else {
                                 device
                             }

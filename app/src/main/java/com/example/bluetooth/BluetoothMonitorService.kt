@@ -151,8 +151,13 @@ class BluetoothMonitorService : Service() {
         fun canStartFromCurrentContext(context: Context, fromExemptContext: Boolean = false): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
             if (fromExemptContext || BluetoothEventBus.isAppForeground) return true
-            // Android 12+ explicitly exempts apps holding SYSTEM_ALERT_WINDOW from background FGS restrictions.
-            return FloatingOverlayWindowManager.canDrawOverlays(context)
+            val canDraw = FloatingOverlayWindowManager.canDrawOverlays(context)
+            // From Android 15 (API 35) up, SYSTEM_ALERT_WINDOW only exempts background FGS starts
+            // when the app also currently has a visible overlay window.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                return canDraw && FloatingOverlayWindowManager.isOverlayActive
+            }
+            return canDraw
         }
 
         fun ensureRunning(context: Context, fromExemptContext: Boolean = false): Boolean {

@@ -2,8 +2,10 @@ package com.example
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -276,6 +278,23 @@ private fun AuraPodRootApp(
         }
     }
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        // Alert preference is persisted regardless; notification fallback activates when granted.
+    }
+
+    val requestNotificationPermissionAction = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     val requestOverlayPermissionAction = {
         runCatching {
             context.startActivity(FloatingOverlayWindowManager.createOverlaySettingsIntent(context))
@@ -415,6 +434,7 @@ private fun AuraPodRootApp(
                                 ambientLightState = ambientLightState,
                                 onRequestPermissions = requestPermissionsAction,
                                 onRequestOverlayPermission = requestOverlayPermissionAction,
+                                onRequestNotificationPermission = requestNotificationPermissionAction,
                                 viewModel = viewModel
                             )
                         }
@@ -432,6 +452,7 @@ private fun AuraPodRootApp(
                                 ambientLightState = ambientLightState,
                                 onRequestPermissions = requestPermissionsAction,
                                 onRequestOverlayPermission = requestOverlayPermissionAction,
+                                onRequestNotificationPermission = requestNotificationPermissionAction,
                                 viewModel = viewModel
                             )
                         }
@@ -508,6 +529,7 @@ private fun AuraPodRootApp(
                                 ambientLightState = ambientLightState,
                                 onRequestPermissions = requestPermissionsAction,
                                 onRequestOverlayPermission = requestOverlayPermissionAction,
+                                onRequestNotificationPermission = requestNotificationPermissionAction,
                                 viewModel = viewModel
                             )
                         }
@@ -598,6 +620,7 @@ private fun AuraPodTabContent(
     ambientLightState: AmbientLightState,
     onRequestPermissions: () -> Unit,
     onRequestOverlayPermission: () -> Unit,
+    onRequestNotificationPermission: () -> Unit,
     viewModel: AuraPodViewModel
 ) {
     when (tab) {
@@ -648,6 +671,7 @@ private fun AuraPodTabContent(
             onToggleSpecificDevicesOnly = { viewModel.toggleAutoPopupSpecificDevicesOnly(it) },
             onToggleDeviceAutoPopup = { id, en -> viewModel.updateDeviceAutoPopup(id, en) },
             onRequestOverlayPermission = onRequestOverlayPermission,
+            onRequestNotificationPermission = onRequestNotificationPermission,
             onTestHomeOverlay = { viewModel.previewPopupOnHomeScreen(it) },
             onUpdateAlertSettings = { id, en, th -> viewModel.updateAlertSettings(id, en, th) },
             onPreviewLowBatteryPopup = { viewModel.previewLowBatteryPopup(it) },

@@ -3,13 +3,11 @@ package com.example.ui
 import android.app.Application
 import android.content.Context
 import android.net.Uri
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bluetooth.BluetoothBatteryReader
 import com.example.bluetooth.BluetoothDeviceTriggerFilter
 import com.example.bluetooth.BluetoothEventBus
-import com.example.bluetooth.BluetoothEventReceiver
 import com.example.bluetooth.BluetoothMonitorService
 import com.example.bluetooth.DiscoveredAudioHardware
 import com.example.bluetooth.PopupTriggerReason
@@ -78,10 +76,6 @@ class AuraPodViewModel(application: Application) : AndroidViewModel(application)
     private val themeWriteJobs = ConcurrentHashMap<Long, Job>()
     private val alertWriteJobs = ConcurrentHashMap<Long, Job>()
 
-    private val liveStandardBluetoothReceiver = BluetoothEventReceiver()
-    private val liveVendorBluetoothReceiver = BluetoothEventReceiver()
-    private var isStandardReceiverRegistered = false
-    private var isVendorReceiverRegistered = false
     private val knownConnectedMacs = mutableSetOf<String>()
     @Volatile
     private var lastDeletedDevice: DeviceProfile? = null
@@ -125,7 +119,6 @@ class AuraPodViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         AppPreferences.init(appContext)
-        registerLiveBluetoothReceiver()
         refreshSystemStatus()
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { repository.migrateExternalMediaToLocalVault() }
@@ -168,45 +161,6 @@ class AuraPodViewModel(application: Application) : AndroidViewModel(application)
                     )
                 }
             }
-        }
-    }
-
-    private fun registerLiveBluetoothReceiver() {
-        // Bluetooth system broadcasts come from com.android.bluetooth (UID 1002), requiring
-        // RECEIVER_EXPORTED on Android 13–16 for dynamic receivers.
-        if (!isStandardReceiverRegistered) {
-            isStandardReceiverRegistered = runCatching {
-                ContextCompat.registerReceiver(
-                    appContext,
-                    liveStandardBluetoothReceiver,
-                    BluetoothEventReceiver.createStandardIntentFilter(),
-                    ContextCompat.RECEIVER_EXPORTED
-                )
-                true
-            }.getOrDefault(false)
-        }
-        if (!isVendorReceiverRegistered) {
-            isVendorReceiverRegistered = runCatching {
-                ContextCompat.registerReceiver(
-                    appContext,
-                    liveVendorBluetoothReceiver,
-                    BluetoothEventReceiver.createVendorHeadsetIntentFilter(),
-                    ContextCompat.RECEIVER_EXPORTED
-                )
-                true
-            }.getOrDefault(false)
-        }
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        if (isStandardReceiverRegistered) {
-            runCatching { appContext.unregisterReceiver(liveStandardBluetoothReceiver) }
-            isStandardReceiverRegistered = false
-        }
-        if (isVendorReceiverRegistered) {
-            runCatching { appContext.unregisterReceiver(liveVendorBluetoothReceiver) }
-            isVendorReceiverRegistered = false
         }
     }
 
@@ -812,25 +766,29 @@ class AuraPodViewModel(application: Application) : AndroidViewModel(application)
                 val persistedPhoto = DevicePhotoStorage.copyPhotoIfNeeded(appContext, sanitizedPhotoUri) ?: sanitizedPhotoUri
 
                 // If a user selected an animated GIF through Photo Picker, register its local vault copy
-                // in the GIF library so it remains reusable and protected inside app storage.
+                // in the GIF library (respecting MAX_STORED_GIFS) so it remains reusable and protected.
                 if (persistedPhoto != null &&
-                    GifLibraryStorage.isStoredLocallyInApp(appContext, persistedPhoto) &&
-                    repository.getGifLibrarySnapshot().none { it.fileUri == persistedPhoto }
+                    GifLibraryStorage.isStoredLocallyInApp(appContext, persistedPhoto)
                 ) {
-                    val vaultedFile = InputSanitizer.resolveConfinedInternalFile(
-                        raw = persistedPhoto,
-                        filesDir = appContext.filesDir,
-                        allowedSubdir = InputSanitizer.DIR_GIF_LIBRARY
-                    )
-                    if (vaultedFile != null) {
-                        runCatching {
-                            repository.saveGifAsset(
-                                title = "$cleanName GIF",
-                                modelKeyword = cleanName,
-                                formFactor = formFactor,
-                                fileUri = persistedPhoto,
-                                fileSizeBytes = vaultedFile.length()
-                            )
+                    val existingGifs = repository.getGifLibrarySnapshot()
+                    if (existingGifs.size < InputSanitizer.MAX_STORED_GIFS &&
+                        existingGifs.none { it.fileUri == persistedPhoto }
+                    ) {
+                        val vaultedFile = InputSanitizer.resolveConfinedInternalFile(
+                            raw = persistedPhoto,
+                            filesDir = appContext.filesDir,
+                            allowedSubdir = InputSanitizer.DIR_GIF_LIBRARY
+                        )
+                        if (vaultedFile != null) {
+                            runCatching {
+                                repository.saveGifAsset(
+                                    title = "$cleanName GIF",
+                                    modelKeyword = cleanName,
+                                    formFactor = formFactor,
+                                    fileUri = persistedPhoto,
+                                    fileSizeBytes = vaultedFile.length()
+                                )
+                            }
                         }
                     }
                 }

@@ -6,8 +6,8 @@ import android.content.Intent
 import com.example.widget.AuraPodWidgetProvider
 
 /**
- * Restores widget state and restarts the Bluetooth monitor service after reboot or app update
- * when background foreground-service start is permitted (e.g. overlay permission granted or pre-S).
+ * Restores widget state and restarts the Bluetooth monitor service after reboot or app update.
+ * BOOT_COMPLETED and MY_PACKAGE_REPLACED are exempt contexts for starting foreground services.
  */
 class BluetoothBootReceiver : BroadcastReceiver() {
 
@@ -18,6 +18,6 @@ class BluetoothBootReceiver : BroadcastReceiver() {
         }
         val appContext = context.applicationContext
         AuraPodWidgetProvider.requestWidgetUpdate(appContext, force = true)
-        BluetoothMonitorService.ensureRunning(appContext, fromExemptContext = false)
+        BluetoothMonitorService.ensureRunning(appContext, fromExemptContext = true)
     }
 }
