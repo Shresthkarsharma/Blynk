@@ -1,0 +1,6 @@
+{
+  "name": "Blynk",
+  "description": "Bluetooth headphone auto-popup card, live battery monitor, customizable device themes, low-battery alerts, and resizable home screen widget.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

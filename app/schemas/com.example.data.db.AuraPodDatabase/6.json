@@ -1,0 +1,227 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 6,
+    "identityHash": "44ad0683dd289d8e07de70595d3d86d7",
+    "entities": [
+      {
+        "tableName": "device_profiles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `macAddress` TEXT, `name` TEXT NOT NULL, `brand` TEXT NOT NULL, `modelTag` TEXT NOT NULL, `formFactorName` TEXT NOT NULL, `customPhotoUri` TEXT, `accentColorArgb` INTEGER NOT NULL, `glowIntensity` REAL NOT NULL, `cardLookName` TEXT NOT NULL, `supportsDualBuds` INTEGER NOT NULL, `primaryBattery` INTEGER, `leftBattery` INTEGER, `rightBattery` INTEGER, `caseBattery` INTEGER, `isCharging` INTEGER NOT NULL, `connectionStatusName` TEXT NOT NULL, `lowBatteryAlertsEnabled` INTEGER NOT NULL, `lowBatteryThreshold` INTEGER NOT NULL, `lowBatteryAlertDispatched` INTEGER NOT NULL, `autoPopupEnabled` INTEGER NOT NULL, `isManualEntry` INTEGER NOT NULL, `lastSyncedAt` INTEGER NOT NULL, `batteryUpdatedAt` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "macAddress",
+            "columnName": "macAddress",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "brand",
+            "columnName": "brand",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelTag",
+            "columnName": "modelTag",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "formFactorName",
+            "columnName": "formFactorName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "customPhotoUri",
+            "columnName": "customPhotoUri",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "accentColorArgb",
+            "columnName": "accentColorArgb",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "glowIntensity",
+            "columnName": "glowIntensity",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cardLookName",
+            "columnName": "cardLookName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "supportsDualBuds",
+            "columnName": "supportsDualBuds",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryBattery",
+            "columnName": "primaryBattery",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "leftBattery",
+            "columnName": "leftBattery",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "rightBattery",
+            "columnName": "rightBattery",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "caseBattery",
+            "columnName": "caseBattery",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isCharging",
+            "columnName": "isCharging",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "connectionStatusName",
+            "columnName": "connectionStatusName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lowBatteryAlertsEnabled",
+            "columnName": "lowBatteryAlertsEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lowBatteryThreshold",
+            "columnName": "lowBatteryThreshold",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lowBatteryAlertDispatched",
+            "columnName": "lowBatteryAlertDispatched",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "autoPopupEnabled",
+            "columnName": "autoPopupEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isManualEntry",
+            "columnName": "isManualEntry",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSyncedAt",
+            "columnName": "lastSyncedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "batteryUpdatedAt",
+            "columnName": "batteryUpdatedAt",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_device_profiles_macAddress",
+            "unique": true,
+            "columnNames": [
+              "macAddress"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_device_profiles_macAddress` ON `${TABLE_NAME}` (`macAddress`)"
+          }
+        ]
+      },
+      {
+        "tableName": "gif_animations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `modelKeyword` TEXT NOT NULL, `formFactorName` TEXT NOT NULL, `fileUri` TEXT NOT NULL, `fileSizeBytes` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelKeyword",
+            "columnName": "modelKeyword",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "formFactorName",
+            "columnName": "formFactorName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileUri",
+            "columnName": "fileUri",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileSizeBytes",
+            "columnName": "fileSizeBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '44ad0683dd289d8e07de70595d3d86d7')"
+    ]
+  }
+}

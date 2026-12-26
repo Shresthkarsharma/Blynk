@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Blynk</string>
+    <string name="widget_description">Live Bluetooth headphone &amp; earbud battery status</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_studio">Themes</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="action_sync_bluetooth">Sync Bluetooth</string>
+    <string name="action_add_manual">Add Manually</string>
+    <string name="action_launch_popup">Popup Card</string>
+    <string name="action_pair_animation">Pairing FX</string>
+    <string name="action_delete_device">Delete Device</string>
+    <string name="empty_title">Studio Audio, Elevated</string>
+    <string name="empty_subtitle">Sync paired Bluetooth headphones for quick battery cards, or craft a custom profile for any brand.</string>
+    <string name="notif_channel_low_battery">Low Battery Alerts</string>
+    <string name="notif_channel_low_battery_desc">Alerts when connected headphones or earbuds drop below your configured battery threshold.</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_pairing">Just Paired</string>
+    <string name="status_disconnected">Standby</string>
+    <string name="widget_no_device">Tap to sync</string>
+    <string name="widget_brand_default">BLYNK</string>
+    <string name="widget_percent_placeholder">--%</string>
+    <string name="widget_status_standby">STANDBY</string>
+    <string name="widget_label_left">LEFT</string>
+    <string name="widget_label_right">RIGHT</string>
+    <string name="startup_tagline">INSTANT AUDIO DECK</string>
+</resources>
