@@ -162,7 +162,7 @@ class PopupCardActivity : ComponentActivity() {
                 )
                 val resolvedReason = if (pairingReplayKey > 0) PopupTriggerReason.PAIRING else requestedReason
                 val dismissDelayMs = when (resolvedReason) {
-                    PopupTriggerReason.DISCONNECTED -> 5_500L
+                    PopupTriggerReason.DISCONNECTED -> 6_000L
                     PopupTriggerReason.LOW_BATTERY -> 10_000L
                     PopupTriggerReason.PAIRING -> null
                     PopupTriggerReason.CONNECTED -> 9_000L

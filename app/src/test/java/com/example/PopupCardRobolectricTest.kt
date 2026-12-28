@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -42,8 +43,13 @@ import com.example.ui.components.GifLibrarySection
 import com.example.ui.components.HardwareMockupDisplay
 import com.example.ui.popup.FloatingConnectionPopupOverlay
 import com.example.ui.popup.FloatingOverlayWindowManager
+import com.example.ui.popup.resolveAccessiblePopupTimeoutMs
 import com.example.ui.screens.ThemeStudioScreen
 import com.example.ui.theme.AuraPodTheme
+import com.example.ui.theme.BlynkViolet
+import com.example.ui.theme.MatteCarbon
+import com.example.ui.theme.forDarkLabelContrast
+import com.example.ui.theme.wcagContrastRatio
 import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -52,6 +58,7 @@ import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -363,8 +370,9 @@ class PopupCardRobolectricTest {
     }
 
     @Test
-    fun allTenGifFrameStyles_renderCleanlyAndPersistInPreferences() {
-        assertEquals(10, GifFrameStyle.entries.size)
+    fun allSixteenGifFrameStyles_renderCleanlyAndPersistInPreferences() {
+        assertEquals(16, GifFrameStyle.entries.size)
+        assertEquals(16, GifFrameStyle.entries.map { it.displayName }.distinct().size)
 
         val gifDir = File(context.filesDir, InputSanitizer.DIR_GIF_LIBRARY).apply { mkdirs() }
         val sampleGif = File(gifDir, "frame_test.gif").apply {
@@ -404,7 +412,7 @@ class PopupCardRobolectricTest {
     }
 
     @Test
-    fun gifFramePicker_displaysTenStylesAndSelectsNewDesign() {
+    fun gifFramePicker_displaysSixteenStylesAndSelectsNewDesign() {
         AppPreferences.setGifFrameStyle(context, GifFrameStyle.AURORA_RING)
 
         composeTestRule.setContent {
@@ -423,7 +431,7 @@ class PopupCardRobolectricTest {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("10").assertIsDisplayed()
+        composeTestRule.onNodeWithText("16").assertIsDisplayed()
         composeTestRule.onNodeWithTag("gif_frame_aurora_ring").assertIsDisplayed()
         composeTestRule.onNodeWithTag("gif_frame_cyber_visor").performClick()
         composeTestRule.waitForIdle()
@@ -734,5 +742,27 @@ class PopupCardRobolectricTest {
             composeTestRule.waitForIdle()
             composeTestRule.onNodeWithTag("floating_connection_popup_card").assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun resolveAccessiblePopupTimeout_pausesWhenTouchExplorationEnabled() {
+        val accessibilityManager =
+            context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val shadowAm = Shadows.shadowOf(accessibilityManager)
+
+        shadowAm.setTouchExplorationEnabled(false)
+        val defaultTimeout = resolveAccessiblePopupTimeoutMs(context, 9_000L)
+        assertTrue(defaultTimeout != null && defaultTimeout >= 9_000L)
+
+        shadowAm.setTouchExplorationEnabled(true)
+        assertNull(resolveAccessiblePopupTimeoutMs(context, 9_000L))
+        shadowAm.setTouchExplorationEnabled(false)
+    }
+
+    @Test
+    fun defaultVioletLabelContrastAndCreditString_meetRequirements() {
+        val lifted = BlynkViolet.forDarkLabelContrast(MatteCarbon)
+        assertTrue(wcagContrastRatio(lifted, MatteCarbon) >= 4.5f)
+        assertEquals("Blynk by Shresthkar Sharma", context.getString(R.string.app_credit))
     }
 }

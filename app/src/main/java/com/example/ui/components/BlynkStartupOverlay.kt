@@ -393,6 +393,21 @@ fun BlynkStartupOverlay(
                         alpha = taglineAlpha.value
                     }
                 )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = stringResource(R.string.app_credit_byline),
+                    fontFamily = JetBrainsMonoFontFamily,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        letterSpacing = 1.6.sp,
+                        fontSize = 10.sp
+                    ),
+                    color = BlynkLavender.copy(alpha = 0.85f),
+                    modifier = Modifier.graphicsLayer {
+                        alpha = taglineAlpha.value
+                    }
+                )
             }
         }
     }

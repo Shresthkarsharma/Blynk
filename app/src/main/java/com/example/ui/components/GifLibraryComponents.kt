@@ -109,6 +109,7 @@ import com.example.ui.theme.OledObsidian
 import com.example.ui.theme.SpecularHighlight
 import com.example.ui.theme.StudioWhite
 import com.example.ui.theme.TechnicalSlate
+import com.example.ui.theme.forDarkLabelContrast
 
 @Composable
 fun GifLibrarySection(
@@ -151,7 +152,7 @@ fun GifLibrarySection(
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(MatteCarbon)
-            .border(1.dp, MachinedBorder.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+            .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(24.dp))
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -175,7 +176,7 @@ fun GifLibrarySection(
                     Text(
                         text = "${gifLibrary.size}/${InputSanitizer.MAX_STORED_GIFS}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
+                        color = accentColor.forDarkLabelContrast(),
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
                             .background(accentColor.copy(alpha = 0.14f))
@@ -221,7 +222,7 @@ fun GifLibrarySection(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(MatteElevated.copy(alpha = 0.70f))
-                .border(1.dp, MachinedBorder.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(14.dp))
                 .padding(horizontal = 12.dp, vertical = 10.dp)
                 .testTag("gif_local_vault_banner"),
             verticalAlignment = Alignment.CenterVertically,
@@ -230,7 +231,7 @@ fun GifLibrarySection(
             Icon(
                 imageVector = Icons.Default.VerifiedUser,
                 contentDescription = null,
-                tint = accentColor,
+                tint = accentColor.forDarkLabelContrast(),
                 modifier = Modifier.size(17.dp)
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -689,7 +690,7 @@ private fun GifFrameStylePickerSection(
                 Text(
                     text = "${GifFrameStyle.entries.size}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = accentColor,
+                    color = accentColor.forDarkLabelContrast(),
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(accentColor.copy(alpha = 0.14f))
@@ -699,7 +700,7 @@ private fun GifFrameStylePickerSection(
             Text(
                 text = selectedStyle.displayName,
                 style = MaterialTheme.typography.labelSmall,
-                color = accentColor,
+                color = accentColor.forDarkLabelContrast(),
                 fontWeight = FontWeight.Bold
             )
         }
@@ -917,6 +918,147 @@ private fun GifFrameStylePickerSection(
                                     size = Size(w - innerInset * 2f, h - innerInset * 2f),
                                     cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
                                     style = Stroke(width = 1.dp.toPx())
+                                )
+                            }
+                            GifFrameStyle.STARBURST_HALO -> {
+                                val rays = 12
+                                val innerR = size.minDimension * 0.29f
+                                for (i in 0 until rays) {
+                                    val theta = (i.toFloat() / rays) * 2f * PI.toFloat()
+                                    val major = i % 2 == 0
+                                    val len = if (major) 5.5.dp.toPx() else 3.2.dp.toPx()
+                                    val c = cos(theta)
+                                    val s = sin(theta)
+                                    drawLine(
+                                        color = if (major) accentColor else StudioWhite.copy(alpha = 0.78f),
+                                        start = Offset(center.x + c * innerR, center.y + s * innerR),
+                                        end = Offset(center.x + c * (innerR + len), center.y + s * (innerR + len)),
+                                        strokeWidth = if (major) 1.8.dp.toPx() else 1.2.dp.toPx(),
+                                        cap = StrokeCap.Round
+                                    )
+                                }
+                                drawCircle(
+                                    color = accentColor.copy(alpha = 0.85f),
+                                    radius = innerR,
+                                    style = Stroke(width = 1.2.dp.toPx())
+                                )
+                            }
+                            GifFrameStyle.FROST_CAPSULE -> {
+                                val r = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+                                drawRoundRect(
+                                    color = StudioWhite.copy(alpha = 0.24f),
+                                    cornerRadius = r,
+                                    style = Stroke(width = 3.2.dp.toPx())
+                                )
+                                drawRoundRect(
+                                    color = accentColor.copy(alpha = 0.82f),
+                                    cornerRadius = r,
+                                    style = Stroke(width = 1.2.dp.toPx())
+                                )
+                                val rivetR = 1.4.dp.toPx()
+                                val ox = w * 0.27f
+                                val oy = 2.dp.toPx()
+                                drawCircle(StudioWhite, rivetR, Offset(ox, oy))
+                                drawCircle(StudioWhite, rivetR, Offset(w - ox, oy))
+                                drawCircle(StudioWhite, rivetR, Offset(ox, h - oy))
+                                drawCircle(StudioWhite, rivetR, Offset(w - ox, h - oy))
+                            }
+                            GifFrameStyle.RADAR_SWEEP -> {
+                                val rad = size.minDimension * 0.44f
+                                drawCircle(
+                                    brush = Brush.sweepGradient(
+                                        listOf(Color.Transparent, accentColor.copy(alpha = 0.35f), accentColor, StudioWhite, Color.Transparent),
+                                        center = center
+                                    ),
+                                    radius = rad,
+                                    style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
+                                )
+                                for (i in 0 until 4) {
+                                    val theta = i * (PI.toFloat() / 2f)
+                                    val c = cos(theta)
+                                    val s = sin(theta)
+                                    drawLine(
+                                        color = StudioWhite.copy(alpha = 0.82f),
+                                        start = Offset(center.x + c * (rad - 3.dp.toPx()), center.y + s * (rad - 3.dp.toPx())),
+                                        end = Offset(center.x + c * (rad + 1.dp.toPx()), center.y + s * (rad + 1.dp.toPx())),
+                                        strokeWidth = 1.3.dp.toPx(),
+                                        cap = StrokeCap.Round
+                                    )
+                                }
+                            }
+                            GifFrameStyle.RETRO_CASSETTE -> {
+                                drawRoundRect(
+                                    color = StudioWhite.copy(alpha = 0.72f),
+                                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
+                                    style = Stroke(width = 1.8.dp.toPx())
+                                )
+                                drawRect(
+                                    color = Color(0xFF141122),
+                                    topLeft = Offset(2f, h - 8.dp.toPx()),
+                                    size = Size(w - 4f, 6.5.dp.toPx())
+                                )
+                                drawLine(
+                                    color = accentColor,
+                                    start = Offset(w * 0.24f, h - 4.8.dp.toPx()),
+                                    end = Offset(w * 0.76f, h - 4.8.dp.toPx()),
+                                    strokeWidth = 2.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                                drawCircle(StudioWhite.copy(alpha = 0.85f), 1.3.dp.toPx(), Offset(4.dp.toPx(), h - 4.8.dp.toPx()))
+                                drawCircle(StudioWhite.copy(alpha = 0.85f), 1.3.dp.toPx(), Offset(w - 4.dp.toPx(), h - 4.8.dp.toPx()))
+                            }
+                            GifFrameStyle.SOLAR_ECLIPSE -> {
+                                val rad = size.minDimension * 0.44f
+                                drawCircle(
+                                    color = Color(0xFF05040A),
+                                    radius = rad,
+                                    style = Stroke(width = 3.5.dp.toPx())
+                                )
+                                drawCircle(
+                                    brush = Brush.sweepGradient(
+                                        listOf(Color.Transparent, accentColor.copy(alpha = 0.75f), StudioWhite, Color.Transparent, Color.Transparent),
+                                        center = center
+                                    ),
+                                    radius = rad,
+                                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                                )
+                            }
+                            GifFrameStyle.DIAMOND_CUT -> {
+                                val inset = 1.5.dp.toPx()
+                                val cut = (size.minDimension - inset * 2f) * 0.28f
+                                val outer = Path().apply {
+                                    moveTo(inset + cut, inset)
+                                    lineTo(w - inset - cut, inset)
+                                    lineTo(w - inset, inset + cut)
+                                    lineTo(w - inset, h - inset - cut)
+                                    lineTo(w - inset - cut, h - inset)
+                                    lineTo(inset + cut, h - inset)
+                                    lineTo(inset, h - inset - cut)
+                                    lineTo(inset, inset + cut)
+                                    close()
+                                }
+                                drawPath(
+                                    path = outer,
+                                    brush = Brush.linearGradient(listOf(StudioWhite, accentColor, BlynkLavender)),
+                                    style = Stroke(width = 1.8.dp.toPx(), join = StrokeJoin.Miter)
+                                )
+                                val innerInset = 5.dp.toPx()
+                                val innerCut = (size.minDimension - innerInset * 2f) * 0.28f
+                                val inner = Path().apply {
+                                    moveTo(innerInset + innerCut, innerInset)
+                                    lineTo(w - innerInset - innerCut, innerInset)
+                                    lineTo(w - innerInset, innerInset + innerCut)
+                                    lineTo(w - innerInset, h - innerInset - innerCut)
+                                    lineTo(w - innerInset - innerCut, h - innerInset)
+                                    lineTo(innerInset + innerCut, h - innerInset)
+                                    lineTo(innerInset, h - innerInset - innerCut)
+                                    lineTo(innerInset, innerInset + innerCut)
+                                    close()
+                                }
+                                drawPath(
+                                    path = inner,
+                                    color = StudioWhite.copy(alpha = 0.7f),
+                                    style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Miter)
                                 )
                             }
                         }

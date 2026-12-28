@@ -55,7 +55,7 @@ fun AuraPodTheme(
         surfaceContainer = MatteElevated,
         surfaceContainerHigh = MatteSurfaceHighest,
         outline = MachinedBorder,
-        outlineVariant = MachinedBorder.copy(alpha = 0.65f),
+        outlineVariant = MachinedBorder.copy(alpha = 0.90f),
         error = LowBatteryEmber,
         onError = StudioWhite
     )
@@ -66,4 +66,41 @@ fun AuraPodTheme(
         shapes = AuraPodShapes,
         content = content
     )
+}
+
+/**
+ * Ensures small accent-tinted text labels meet at least 4.5:1 WCAG contrast on dark OLED cards
+ * (e.g. lifts default violet #7C4DFF toward iris lavender #C8B8FF without altering button fills).
+ */
+fun Color.forDarkLabelContrast(background: Color = MatteCarbon): Color {
+    if (wcagContrastRatio(this, background) >= 4.5f) return this
+    if (this == BlynkViolet) return BlynkLavender
+    var candidate = this
+    repeat(6) { step ->
+        val fraction = (step + 1) * 0.16f
+        candidate = Color(
+            red = red + (BlynkLavender.red - red) * fraction,
+            green = green + (BlynkLavender.green - green) * fraction,
+            blue = blue + (BlynkLavender.blue - blue) * fraction,
+            alpha = 1f
+        )
+        if (wcagContrastRatio(candidate, background) >= 4.5f) return candidate
+    }
+    return StudioWhite
+}
+
+internal fun wcagContrastRatio(foreground: Color, background: Color): Float {
+    val l1 = relativeLuminance(foreground)
+    val l2 = relativeLuminance(background)
+    val lighter = maxOf(l1, l2)
+    val darker = minOf(l1, l2)
+    return (lighter + 0.05f) / (darker + 0.05f)
+}
+
+private fun relativeLuminance(color: Color): Float {
+    fun linearize(channel: Float): Float =
+        if (channel <= 0.03928f) channel / 12.92f else Math.pow(((channel + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+    return 0.2126f * linearize(color.red) +
+        0.7152f * linearize(color.green) +
+        0.0722f * linearize(color.blue)
 }

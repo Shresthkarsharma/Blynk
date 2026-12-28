@@ -55,13 +55,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.ConnectionStatus
 import com.example.data.model.DeviceProfile
 import com.example.sensor.contrastOnAccent
@@ -77,6 +80,7 @@ import com.example.ui.theme.PairingAmber
 import com.example.ui.theme.StudioWhite
 import com.example.ui.theme.TechnicalSlate
 import com.example.ui.theme.enterStagger
+import com.example.ui.theme.forDarkLabelContrast
 import com.example.ui.theme.pressScale
 import com.example.ui.theme.rememberReducedMotion
 import com.example.widget.AuraPodWidgetProvider
@@ -114,7 +118,7 @@ fun AlertsScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Text(
-            text = "Alerts",
+            text = stringResource(R.string.alerts_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = StudioWhite
@@ -126,7 +130,7 @@ fun AlertsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Popups",
+                text = stringResource(R.string.label_popups),
                 style = MaterialTheme.typography.titleSmall,
                 color = TechnicalSlate
             )
@@ -135,7 +139,7 @@ fun AlertsScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(22.dp))
                     .background(MatteCarbon)
-                    .border(1.dp, MachinedBorder.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
+                    .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(22.dp))
             ) {
                 // Overlay permission status + Test / Allow action
                 Row(
@@ -191,7 +195,7 @@ fun AlertsScreen(
                             ),
                             modifier = Modifier.height(48.dp)
                         ) {
-                            Text("Allow", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.action_allow), fontWeight = FontWeight.Bold)
                         }
                     } else if (previewDevice != null) {
                         TextButton(
@@ -200,7 +204,11 @@ fun AlertsScreen(
                                 .height(48.dp)
                                 .testTag("test_home_overlay_button")
                         ) {
-                            Text("Test", color = themePrimary, fontWeight = FontWeight.Bold)
+                            Text(
+                                stringResource(R.string.action_test),
+                                color = themePrimary.forDarkLabelContrast(),
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
@@ -245,7 +253,7 @@ fun AlertsScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "Device Rules",
+                text = stringResource(R.string.label_device_rules),
                 style = MaterialTheme.typography.titleSmall,
                 color = TechnicalSlate
             )
@@ -256,7 +264,7 @@ fun AlertsScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp))
                         .background(MatteCarbon)
-                        .border(1.dp, MachinedBorder.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
+                        .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(22.dp))
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -294,7 +302,7 @@ fun AlertsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Home Widget",
+                text = stringResource(R.string.label_home_widget),
                 style = MaterialTheme.typography.titleSmall,
                 color = TechnicalSlate
             )
@@ -303,7 +311,7 @@ fun AlertsScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(22.dp))
                     .background(MatteCarbon)
-                    .border(1.dp, MachinedBorder.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
+                    .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(22.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -375,17 +383,29 @@ fun AlertsScreen(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = null,
-                            tint = themePrimary,
+                            tint = themePrimary.forDarkLabelContrast(),
                             modifier = Modifier
                                 .size(18.dp)
                                 .graphicsLayer { rotationZ = syncSpin.value }
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Sync Now", fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(stringResource(R.string.action_sync_now), fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
             }
         }
+
+        // Quiet creator credit footer
+        Text(
+            text = stringResource(R.string.app_credit),
+            style = MaterialTheme.typography.labelMedium,
+            color = TechnicalSlate,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp, bottom = 8.dp)
+                .testTag("app_credit_footer")
+        )
     }
 }
 
@@ -411,7 +431,7 @@ private fun DeviceAlertRuleCard(
             .animateContentSize(Motion.gentleSpring())
             .clip(RoundedCornerShape(22.dp))
             .background(MatteCarbon)
-            .border(1.dp, MachinedBorder.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
+            .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(22.dp))
     ) {
         // Device Header Row
         Row(

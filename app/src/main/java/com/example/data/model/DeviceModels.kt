@@ -56,7 +56,13 @@ enum class GifFrameStyle(
     VINYL_DISC("Vinyl Disc", "Spinning studio turntable", isAnimatedFrame = true),
     FILM_REEL("Cinema Reel", "35mm sprocket filmstrip"),
     SONIC_WAVE("Sonic Pulse", "Audio equalizer halo", isAnimatedFrame = true),
-    LIQUID_CHROME("Liquid Chrome", "Brushed metallic double rim", isAnimatedFrame = true)
+    LIQUID_CHROME("Liquid Chrome", "Brushed metallic double rim", isAnimatedFrame = true),
+    STARBURST_HALO("Starburst", "Rotating radial light rays", isAnimatedFrame = true),
+    FROST_CAPSULE("Frost Capsule", "Glass pill with corner rivets"),
+    RADAR_SWEEP("Radar Sweep", "Scanning sonar arc", isAnimatedFrame = true),
+    RETRO_CASSETTE("Cassette", "Analog tape window bezel"),
+    SOLAR_ECLIPSE("Eclipse", "Crescent corona glow", isAnimatedFrame = true),
+    DIAMOND_CUT("Diamond Cut", "Faceted double-bevel frame")
 }
 
 data class ThemeAccentPreset(

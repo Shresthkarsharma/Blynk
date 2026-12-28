@@ -1,5 +1,9 @@
 package com.example.ui.popup
 
+import android.content.Context
+import android.os.Build
+import android.view.accessibility.AccessibilityManager
+import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
@@ -50,13 +54,16 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.bluetooth.PopupTriggerReason
 import com.example.data.model.DeviceProfile
 import com.example.sensor.AmbientLightAdapter
@@ -125,9 +132,14 @@ fun FloatingConnectionPopupOverlay(
         }
     }
 
-    if (autoDismissMillis != null && !isPairingCelebration && !userInteracted) {
-        LaunchedEffect(sessionKey, autoDismissMillis) {
-            delay(autoDismissMillis)
+    val context = LocalContext.current
+    val effectiveAutoDismissMillis = remember(context, autoDismissMillis, isPairingCelebration) {
+        if (isPairingCelebration) null else resolveAccessiblePopupTimeoutMs(context, autoDismissMillis)
+    }
+
+    if (effectiveAutoDismissMillis != null && !userInteracted) {
+        LaunchedEffect(sessionKey, effectiveAutoDismissMillis) {
+            delay(effectiveAutoDismissMillis)
             if (!userInteracted) {
                 dismissSmoothly()
             }
@@ -549,7 +561,7 @@ fun FloatingConnectionPopupOverlay(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Close",
+                                text = stringResource(R.string.action_close),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -625,4 +637,32 @@ fun FloatingConnectionPopupOverlay(
         }
     }
     }
+}
+
+/**
+ * Computes an accessibility-safe popup auto-dismiss timeout:
+ * - Returns null while TalkBack touch exploration is active so screen-reader users never lose the card mid-read.
+ * - On Android 10+ (API 29+), honors the user's "Time to take action" setting via AccessibilityManager.getRecommendedTimeoutMillis.
+ */
+@VisibleForTesting
+internal fun resolveAccessiblePopupTimeoutMs(
+    context: Context,
+    baseTimeoutMs: Long?
+): Long? {
+    if (baseTimeoutMs == null) return null
+    val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+        ?: return baseTimeoutMs
+    if (am.isTouchExplorationEnabled) {
+        return null
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val flags = AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS
+        val recommended = am.getRecommendedTimeoutMillis(
+            baseTimeoutMs.coerceIn(1L, Int.MAX_VALUE.toLong()).toInt(),
+            flags
+        )
+        if (recommended <= 0) return baseTimeoutMs
+        return recommended.toLong().coerceAtLeast(baseTimeoutMs)
+    }
+    return baseTimeoutMs
 }

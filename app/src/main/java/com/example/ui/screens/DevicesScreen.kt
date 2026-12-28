@@ -102,6 +102,7 @@ import com.example.ui.theme.PairingAmber
 import com.example.ui.theme.StudioWhite
 import com.example.ui.theme.TechnicalSlate
 import com.example.ui.theme.enterStagger
+import com.example.ui.theme.forDarkLabelContrast
 import com.example.ui.theme.pressScale
 import com.example.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.launch
@@ -177,7 +178,7 @@ fun DevicesScreen(
                                 .pressScale(syncInteraction, enabled = !uiState.isSyncingBluetooth, pressedScale = 0.92f)
                                 .clip(CircleShape)
                                 .background(MatteCarbon)
-                                .border(1.dp, MachinedBorder.copy(alpha = 0.7f), CircleShape)
+                                .border(1.dp, MachinedBorder, CircleShape)
                                 .testTag("sync_bluetooth_icon_button")
                         ) {
                             if (uiState.isSyncingBluetooth) {
@@ -219,8 +220,14 @@ fun DevicesScreen(
             }
         }
 
-        // Compact permission action strip
-        if (!uiState.hasBluetoothPermission || !uiState.hasOverlayPermission) {
+        // Compact permission action strip (only shown above populated devices, or for Overlay once BT is granted,
+        // so first launch never displays two competing primary CTA buttons).
+        val showBannerAbove = if (spotlight == null) {
+            uiState.hasBluetoothPermission && !uiState.hasOverlayPermission
+        } else {
+            !uiState.hasBluetoothPermission || !uiState.hasOverlayPermission
+        }
+        if (showBannerAbove) {
             item(key = "permission_banner") {
                 PermissionActionCard(
                     hasBluetooth = uiState.hasBluetoothPermission,
@@ -262,8 +269,10 @@ fun DevicesScreen(
         if (spotlight == null) {
             item(key = "empty_hero") {
                 EmptyStudioHeroCard(
+                    hasBluetoothPermission = uiState.hasBluetoothPermission,
                     isSyncing = uiState.isSyncingBluetooth,
                     accentColor = themePrimary,
+                    onRequestBluetooth = onRequestPermissions,
                     onSyncBluetooth = onSyncBluetooth,
                     onAddManual = onAddManual,
                     modifier = Modifier.enterStagger(0)
@@ -310,7 +319,7 @@ fun DevicesScreen(
             if (otherDevices.isNotEmpty()) {
                 item(key = "other_gear_label") {
                     Text(
-                        text = "Other Devices",
+                        text = stringResource(R.string.label_other_devices),
                         style = MaterialTheme.typography.titleSmall,
                         color = TechnicalSlate,
                         modifier = Modifier
@@ -622,7 +631,7 @@ private fun CompactGearRowCard(
             .pressScale(interactionSource, pressedScale = 0.98f)
             .clip(RoundedCornerShape(20.dp))
             .background(MatteCarbon)
-            .border(1.dp, MachinedBorder.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
+            .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(20.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true, color = accent),
@@ -724,12 +733,13 @@ private fun PermissionActionCard(
     onGrantOverlay: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val labelAccent = accentColor.forDarkLabelContrast()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(MatteCarbon)
-            .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+            .border(1.dp, accentColor.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -740,21 +750,21 @@ private fun PermissionActionCard(
             Icon(
                 imageVector = if (!hasBluetooth) Icons.AutoMirrored.Filled.BluetoothSearching else Icons.Default.Layers,
                 contentDescription = null,
-                tint = accentColor,
+                tint = labelAccent,
                 modifier = Modifier.size(22.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (!hasBluetooth) "Bluetooth Access" else "Display Over Other Apps",
+                    text = stringResource(
+                        if (!hasBluetooth) R.string.label_bluetooth_access else R.string.label_display_over_apps
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     color = StudioWhite
                 )
                 Text(
-                    text = if (!hasBluetooth) {
-                        "Required to detect headphones and battery."
-                    } else {
-                        "Needed to float cards over your Home Screen and other apps. Otherwise popups show only inside Blynk."
-                    },
+                    text = stringResource(
+                        if (!hasBluetooth) R.string.desc_bluetooth_required else R.string.desc_overlay_required
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TechnicalSlate,
                     maxLines = 3,
@@ -780,7 +790,9 @@ private fun PermissionActionCard(
                     .testTag("grant_permissions_button")
             ) {
                 Text(
-                    text = if (!hasBluetooth) "Allow Bluetooth" else "Allow Popups",
+                    text = stringResource(
+                        if (!hasBluetooth) R.string.action_allow_bluetooth else R.string.action_allow_popups
+                    ),
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -790,6 +802,7 @@ private fun PermissionActionCard(
                     .size(48.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(MatteElevated)
+                    .border(1.dp, MachinedBorder, RoundedCornerShape(14.dp))
                     .testTag("open_app_settings_button")
             ) {
                 Icon(
@@ -808,12 +821,13 @@ private fun BluetoothDisabledCard(
     accentColor: Color,
     onOpenBluetoothSettings: () -> Unit
 ) {
+    val labelAccent = accentColor.forDarkLabelContrast()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
             .background(MatteCarbon)
-            .border(1.dp, LowBatteryEmber.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+            .border(1.dp, LowBatteryEmber.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -826,12 +840,12 @@ private fun BluetoothDisabledCard(
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Bluetooth Is Off",
+                text = stringResource(R.string.label_bluetooth_is_off),
                 style = MaterialTheme.typography.titleMedium,
                 color = StudioWhite
             )
             Text(
-                text = "Turn on Bluetooth to track devices.",
+                text = stringResource(R.string.desc_bluetooth_off),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TechnicalSlate
             )
@@ -842,7 +856,7 @@ private fun BluetoothDisabledCard(
                 .height(48.dp)
                 .testTag("open_bluetooth_settings_button")
         ) {
-            Text("Enable", color = accentColor, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.action_enable), color = labelAccent, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -920,7 +934,7 @@ private fun PairedDeviceImportDialog(
                                     hw.batteryLevel?.let { append(" • $it%") }
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (hw.isConnected) accentColor else TechnicalSlate
+                                color = if (hw.isConnected) accentColor.forDarkLabelContrast() else TechnicalSlate
                             )
                         }
                     }
@@ -952,27 +966,30 @@ private fun PairedDeviceImportDialog(
 
 @Composable
 private fun EmptyStudioHeroCard(
+    hasBluetoothPermission: Boolean,
     isSyncing: Boolean,
     accentColor: Color,
+    onRequestBluetooth: () -> Unit,
     onSyncBluetooth: () -> Unit,
     onAddManual: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val labelAccent = accentColor.forDarkLabelContrast()
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .background(MatteCarbon)
-            .border(1.dp, MachinedBorder.copy(alpha = 0.65f), RoundedCornerShape(28.dp))
+            .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(28.dp))
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
+                .height(144.dp)
         ) {
             Image(
                 painter = painterResource(id = R.drawable.blynk_violet_hero_1796654581263),
-                contentDescription = "Wireless headphones and earbuds case",
+                contentDescription = "Wireless headphones and earbuds",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -990,8 +1007,8 @@ private fun EmptyStudioHeroCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = stringResource(R.string.empty_title),
@@ -999,23 +1016,29 @@ private fun EmptyStudioHeroCard(
                 color = StudioWhite
             )
             Text(
-                text = stringResource(R.string.empty_subtitle),
+                text = if (!hasBluetoothPermission) {
+                    stringResource(R.string.desc_bluetooth_required)
+                } else {
+                    stringResource(R.string.empty_subtitle)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = TechnicalSlate
             )
 
             Spacer(Modifier.height(2.dp))
 
-            val emptySyncInteraction = remember { MutableInteractionSource() }
+            val emptyPrimaryInteraction = remember { MutableInteractionSource() }
             Button(
-                onClick = onSyncBluetooth,
-                enabled = !isSyncing,
-                interactionSource = emptySyncInteraction,
+                onClick = if (!hasBluetoothPermission) onRequestBluetooth else onSyncBluetooth,
+                enabled = hasBluetoothPermission.not() || !isSyncing,
+                interactionSource = emptyPrimaryInteraction,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
-                    .pressScale(emptySyncInteraction, enabled = !isSyncing)
-                    .testTag("empty_sync_bluetooth_button"),
+                    .height(50.dp)
+                    .pressScale(emptyPrimaryInteraction, enabled = hasBluetoothPermission.not() || !isSyncing)
+                    .testTag(
+                        if (!hasBluetoothPermission) "grant_permissions_button" else "empty_sync_bluetooth_button"
+                    ),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accentColor,
@@ -1029,7 +1052,11 @@ private fun EmptyStudioHeroCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (isSyncing) "Syncing Bluetooth..." else stringResource(R.string.action_sync_bluetooth),
+                    text = when {
+                        !hasBluetoothPermission -> stringResource(R.string.action_allow_bluetooth)
+                        isSyncing -> stringResource(R.string.syncing_bluetooth)
+                        else -> stringResource(R.string.action_sync_bluetooth)
+                    },
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -1042,6 +1069,7 @@ private fun EmptyStudioHeroCard(
                     .pressScale(emptyAddInteraction)
                     .clip(RoundedCornerShape(16.dp))
                     .background(MatteElevated)
+                    .border(1.dp, MachinedBorder, RoundedCornerShape(16.dp))
                     .clickable(
                         interactionSource = emptyAddInteraction,
                         indication = ripple(bounded = true, color = accentColor),
@@ -1058,7 +1086,7 @@ private fun EmptyStudioHeroCard(
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = null,
-                        tint = accentColor,
+                        tint = labelAccent,
                         modifier = Modifier.size(19.dp)
                     )
                     Text(

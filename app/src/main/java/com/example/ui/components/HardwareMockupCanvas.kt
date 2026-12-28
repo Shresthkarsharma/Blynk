@@ -65,6 +65,10 @@ private val FrameShapeMinimal = RoundedCornerShape(22.dp)
 private val FrameShapeSonic = RoundedCornerShape(24.dp)
 private val FrameShapeAurora = RoundedCornerShape(26.dp)
 private val FrameShapeChrome = RoundedCornerShape(28.dp)
+private val FrameShapeCapsule = RoundedCornerShape(36.dp)
+private val FrameShapeCapsuleInner = RoundedCornerShape(30.dp)
+private val FrameShapeCassette = RoundedCornerShape(14.dp)
+private val FrameShapeCassetteInner = RoundedCornerShape(9.dp)
 private val FrameShapeFilmInner = RoundedCornerShape(8.dp)
 
 private val PrismHexShape = GenericShape { size, _ ->
@@ -82,12 +86,32 @@ private val PrismHexShape = GenericShape { size, _ ->
     close()
 }
 
-private fun buildChamferOctagonPath(width: Float, height: Float, inset: Float): Path {
+private val DiamondCutShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val cut = size.minDimension * 0.28f
+    moveTo(cut, 0f)
+    lineTo(w - cut, 0f)
+    lineTo(w, cut)
+    lineTo(w, h - cut)
+    lineTo(w - cut, h)
+    lineTo(cut, h)
+    lineTo(0f, h - cut)
+    lineTo(0f, cut)
+    close()
+}
+
+private fun buildChamferOctagonPath(
+    width: Float,
+    height: Float,
+    inset: Float,
+    cutRatio: Float = 0.21f
+): Path {
     val left = inset
     val top = inset
     val right = (width - inset).coerceAtLeast(left)
     val bottom = (height - inset).coerceAtLeast(top)
-    val cut = (minOf(right - left, bottom - top) * 0.21f).coerceAtLeast(1f)
+    val cut = (minOf(right - left, bottom - top) * cutRatio).coerceAtLeast(1f)
     return Path().apply {
         moveTo(left + cut, top)
         lineTo(right - cut, top)
@@ -240,15 +264,21 @@ fun HardwareMockupDisplay(
         if (safePhotoUri != null && !photoLoadFailed) {
             val targetFramePadding = when (activeFrameStyle) {
                 GifFrameStyle.STUDIO_POLAROID,
-                GifFrameStyle.FILM_REEL -> 10.dp
+                GifFrameStyle.FILM_REEL,
+                GifFrameStyle.RETRO_CASSETTE -> 10.dp
                 GifFrameStyle.NEON_PORTAL,
                 GifFrameStyle.CYBER_VISOR,
                 GifFrameStyle.VINYL_DISC,
-                GifFrameStyle.SONIC_WAVE -> 11.dp
+                GifFrameStyle.SONIC_WAVE,
+                GifFrameStyle.RADAR_SWEEP,
+                GifFrameStyle.SOLAR_ECLIPSE,
+                GifFrameStyle.STARBURST_HALO -> 11.dp
                 GifFrameStyle.AURORA_RING,
                 GifFrameStyle.MINIMAL_EDGE,
                 GifFrameStyle.PRISM_HEX,
-                GifFrameStyle.LIQUID_CHROME -> 12.dp
+                GifFrameStyle.LIQUID_CHROME,
+                GifFrameStyle.FROST_CAPSULE,
+                GifFrameStyle.DIAMOND_CUT -> 12.dp
             }
             val framePadding by animateDpAsState(
                 targetValue = targetFramePadding,
@@ -257,7 +287,10 @@ fun HardwareMockupDisplay(
             )
             val clipShape = when (activeFrameStyle) {
                 GifFrameStyle.NEON_PORTAL,
-                GifFrameStyle.VINYL_DISC -> CircleShape
+                GifFrameStyle.VINYL_DISC,
+                GifFrameStyle.STARBURST_HALO,
+                GifFrameStyle.RADAR_SWEEP,
+                GifFrameStyle.SOLAR_ECLIPSE -> CircleShape
                 GifFrameStyle.CYBER_VISOR,
                 GifFrameStyle.FILM_REEL -> FrameShapeCyber
                 GifFrameStyle.STUDIO_POLAROID -> FrameShapePolaroid
@@ -266,6 +299,9 @@ fun HardwareMockupDisplay(
                 GifFrameStyle.PRISM_HEX -> PrismHexShape
                 GifFrameStyle.SONIC_WAVE -> FrameShapeSonic
                 GifFrameStyle.LIQUID_CHROME -> FrameShapeChrome
+                GifFrameStyle.FROST_CAPSULE -> FrameShapeCapsule
+                GifFrameStyle.RETRO_CASSETTE -> FrameShapeCassette
+                GifFrameStyle.DIAMOND_CUT -> DiamondCutShape
             }
             val targetInnerHorizontalPad = when (activeFrameStyle) {
                 GifFrameStyle.STUDIO_POLAROID -> 5.dp
@@ -273,6 +309,12 @@ fun HardwareMockupDisplay(
                 GifFrameStyle.FILM_REEL -> 11.dp
                 GifFrameStyle.SONIC_WAVE -> 7.dp
                 GifFrameStyle.LIQUID_CHROME -> 4.dp
+                GifFrameStyle.STARBURST_HALO -> 8.dp
+                GifFrameStyle.FROST_CAPSULE -> 6.dp
+                GifFrameStyle.RADAR_SWEEP -> 5.dp
+                GifFrameStyle.RETRO_CASSETTE -> 7.dp
+                GifFrameStyle.SOLAR_ECLIPSE -> 6.dp
+                GifFrameStyle.DIAMOND_CUT -> 5.dp
                 else -> 0.dp
             }
             val targetInnerTopPad = when (activeFrameStyle) {
@@ -281,6 +323,12 @@ fun HardwareMockupDisplay(
                 GifFrameStyle.FILM_REEL -> 3.dp
                 GifFrameStyle.SONIC_WAVE -> 7.dp
                 GifFrameStyle.LIQUID_CHROME -> 4.dp
+                GifFrameStyle.STARBURST_HALO -> 8.dp
+                GifFrameStyle.FROST_CAPSULE -> 6.dp
+                GifFrameStyle.RADAR_SWEEP -> 5.dp
+                GifFrameStyle.RETRO_CASSETTE -> 6.dp
+                GifFrameStyle.SOLAR_ECLIPSE -> 6.dp
+                GifFrameStyle.DIAMOND_CUT -> 5.dp
                 else -> 0.dp
             }
             val targetInnerBottomPad = when (activeFrameStyle) {
@@ -289,6 +337,12 @@ fun HardwareMockupDisplay(
                 GifFrameStyle.FILM_REEL -> 3.dp
                 GifFrameStyle.SONIC_WAVE -> 7.dp
                 GifFrameStyle.LIQUID_CHROME -> 4.dp
+                GifFrameStyle.STARBURST_HALO -> 8.dp
+                GifFrameStyle.FROST_CAPSULE -> 6.dp
+                GifFrameStyle.RADAR_SWEEP -> 5.dp
+                GifFrameStyle.RETRO_CASSETTE -> 12.dp
+                GifFrameStyle.SOLAR_ECLIPSE -> 6.dp
+                GifFrameStyle.DIAMOND_CUT -> 5.dp
                 else -> 0.dp
             }
             val innerHorizontalPad by animateDpAsState(
@@ -311,6 +365,8 @@ fun HardwareMockupDisplay(
                 GifFrameStyle.FILM_REEL -> FrameShapeFilmInner
                 GifFrameStyle.SONIC_WAVE -> FrameShapePolaroid
                 GifFrameStyle.LIQUID_CHROME -> FrameShapeSonic
+                GifFrameStyle.FROST_CAPSULE -> FrameShapeCapsuleInner
+                GifFrameStyle.RETRO_CASSETTE -> FrameShapeCassetteInner
                 else -> clipShape
             }
 
@@ -811,6 +867,269 @@ private fun DrawScope.drawGifMediaFrameOverlay(
                 cornerRadius = CornerRadius(23.dp.toPx(), 23.dp.toPx()),
                 style = Stroke(width = 1.dp.toPx())
             )
+        }
+
+        GifFrameStyle.STARBURST_HALO -> {
+            val bezelW = 8.dp.toPx()
+            val outerR = (size.minDimension / 2f) - bezelW / 2f
+            val baseColor = if (onLightSurface) Color(0xFF141724).copy(alpha = 0.14f) else Color(0xFF0A0913).copy(alpha = 0.86f)
+            drawCircle(
+                color = baseColor,
+                radius = outerR,
+                center = center,
+                style = Stroke(width = bezelW)
+            )
+            val rayCount = 16
+            val innerR = (size.minDimension / 2f) - bezelW + 0.5.dp.toPx()
+            rotate(degrees = sweepAngle * 0.5f, pivot = center) {
+                for (i in 0 until rayCount) {
+                    val theta = (i.toFloat() / rayCount) * 2f * PI.toFloat()
+                    val isMajor = i % 2 == 0
+                    val rayLen = if (isMajor) bezelW - 1.dp.toPx() else bezelW * 0.55f
+                    val cosT = cos(theta)
+                    val sinT = sin(theta)
+                    drawLine(
+                        color = if (isMajor) accent.copy(alpha = 0.92f) else StudioWhite.copy(alpha = 0.65f),
+                        start = Offset(center.x + cosT * innerR, center.y + sinT * innerR),
+                        end = Offset(center.x + cosT * (innerR + rayLen), center.y + sinT * (innerR + rayLen)),
+                        strokeWidth = if (isMajor) 2.2.dp.toPx() else 1.2.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+            drawCircle(
+                color = accent.copy(alpha = 0.88f),
+                radius = innerR,
+                center = center,
+                style = Stroke(width = 1.4.dp.toPx())
+            )
+        }
+
+        GifFrameStyle.FROST_CAPSULE -> {
+            val bezelW = 6.dp.toPx()
+            val outerCr = CornerRadius(36.dp.toPx(), 36.dp.toPx())
+            val glassColor = if (onLightSurface) Color(0xFFFFFFFF).copy(alpha = 0.72f) else Color(0xFFECE9FF).copy(alpha = 0.14f)
+            drawRoundRect(
+                color = glassColor,
+                topLeft = Offset(bezelW / 2f, bezelW / 2f),
+                size = Size(size.width - bezelW, size.height - bezelW),
+                cornerRadius = outerCr,
+                style = Stroke(width = bezelW)
+            )
+            // Outer glass specular border
+            val rimPx = 1.2.dp.toPx()
+            drawRoundRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(StudioWhite.copy(alpha = 0.78f), accent.copy(alpha = 0.55f), StudioWhite.copy(alpha = 0.35f))
+                ),
+                topLeft = Offset(rimPx / 2f, rimPx / 2f),
+                size = Size(size.width - rimPx, size.height - rimPx),
+                cornerRadius = outerCr,
+                style = Stroke(width = rimPx)
+            )
+            // Inner crisp border
+            drawRoundRect(
+                color = accent.copy(alpha = 0.72f),
+                topLeft = Offset(bezelW, bezelW),
+                size = Size(size.width - bezelW * 2f, size.height - bezelW * 2f),
+                cornerRadius = CornerRadius(30.dp.toPx(), 30.dp.toPx()),
+                style = Stroke(width = 1.1.dp.toPx())
+            )
+            // Four machined capsule rivets at cardinal shoulders
+            val rivetRadius = 2.dp.toPx()
+            val offsetX = size.width * 0.24f
+            val offsetY = 3.2.dp.toPx()
+            val rivets = listOf(
+                Offset(offsetX, offsetY),
+                Offset(size.width - offsetX, offsetY),
+                Offset(offsetX, size.height - offsetY),
+                Offset(size.width - offsetX, size.height - offsetY)
+            )
+            rivets.forEach { pos ->
+                drawCircle(color = StudioWhite.copy(alpha = 0.88f), radius = rivetRadius, center = pos)
+                drawCircle(color = accent.copy(alpha = 0.90f), radius = rivetRadius * 0.45f, center = pos)
+            }
+        }
+
+        GifFrameStyle.RADAR_SWEEP -> {
+            val bezelW = 5.dp.toPx()
+            val ringR = (size.minDimension / 2f) - bezelW / 2f
+            val trackColor = if (onLightSurface) Color(0xFF141724).copy(alpha = 0.14f) else Color(0xFF070A12).copy(alpha = 0.86f)
+            drawCircle(
+                color = trackColor,
+                radius = ringR,
+                center = center,
+                style = Stroke(width = bezelW)
+            )
+            // Rotating sonar sweep trail around the perimeter ring
+            rotate(degrees = sweepAngle, pivot = center) {
+                drawCircle(
+                    brush = Brush.sweepGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.Transparent,
+                            accent.copy(alpha = 0.22f * glow.coerceAtLeast(0.6f)),
+                            accent.copy(alpha = 0.95f),
+                            StudioWhite.copy(alpha = 0.92f),
+                            Color.Transparent
+                        ),
+                        center = center
+                    ),
+                    radius = ringR,
+                    center = center,
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            // Four crisp cardinal crosshair ticks
+            val innerTickR = (size.minDimension / 2f) - bezelW - 2.dp.toPx()
+            val outerTickR = (size.minDimension / 2f) - 1.dp.toPx()
+            for (i in 0 until 4) {
+                val theta = i * (PI.toFloat() / 2f)
+                val cosT = cos(theta)
+                val sinT = sin(theta)
+                drawLine(
+                    color = StudioWhite.copy(alpha = 0.85f),
+                    start = Offset(center.x + cosT * innerTickR, center.y + sinT * innerTickR),
+                    end = Offset(center.x + cosT * outerTickR, center.y + sinT * outerTickR),
+                    strokeWidth = 1.6.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+            drawCircle(
+                color = accent.copy(alpha = 0.55f),
+                radius = (size.minDimension / 2f) - bezelW,
+                center = center,
+                style = Stroke(width = 1.dp.toPx())
+            )
+        }
+
+        GifFrameStyle.RETRO_CASSETTE -> {
+            val sideW = 7.dp.toPx()
+            val topH = 6.dp.toPx()
+            val botH = 12.dp.toPx()
+            val shellColor = if (onLightSurface) Color(0xFFECEFF4).copy(alpha = 0.94f) else Color(0xFF141122).copy(alpha = 0.94f)
+            val detailColor = if (onLightSurface) Color(0xFF2B3142) else StudioWhite.copy(alpha = 0.78f)
+            val outerCr = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+            // Shell bezel bands
+            drawRect(color = shellColor, topLeft = Offset.Zero, size = Size(sideW, size.height))
+            drawRect(color = shellColor, topLeft = Offset(size.width - sideW, 0f), size = Size(sideW, size.height))
+            drawRect(color = shellColor, topLeft = Offset.Zero, size = Size(size.width, topH))
+            drawRect(color = shellColor, topLeft = Offset(0f, size.height - botH), size = Size(size.width, botH))
+            // Bottom tape label stripe and dual reel screw holes
+            val stripeY = size.height - botH * 0.58f
+            drawLine(
+                color = accent.copy(alpha = 0.92f),
+                start = Offset(sideW + 6.dp.toPx(), stripeY),
+                end = Offset(size.width - sideW - 6.dp.toPx(), stripeY),
+                strokeWidth = 2.4.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+            val screwY = size.height - botH * 0.52f
+            val screwR = 2.dp.toPx()
+            drawCircle(color = detailColor, radius = screwR, center = Offset(sideW * 0.55f + 1.dp.toPx(), screwY))
+            drawCircle(color = detailColor, radius = screwR, center = Offset(size.width - sideW * 0.55f - 1.dp.toPx(), screwY))
+            // Small top tape registration dots
+            drawCircle(color = accent.copy(alpha = 0.75f), radius = 1.4.dp.toPx(), center = Offset(sideW + 3.dp.toPx(), topH * 0.5f))
+            drawCircle(color = accent.copy(alpha = 0.75f), radius = 1.4.dp.toPx(), center = Offset(size.width - sideW - 3.dp.toPx(), topH * 0.5f))
+            // Window aperture border + outer shell outline
+            drawRoundRect(
+                color = accent.copy(alpha = 0.85f),
+                topLeft = Offset(sideW, topH),
+                size = Size(size.width - sideW * 2f, size.height - topH - botH),
+                cornerRadius = CornerRadius(9.dp.toPx(), 9.dp.toPx()),
+                style = Stroke(width = 1.3.dp.toPx())
+            )
+            val rim = 1.2.dp.toPx()
+            drawRoundRect(
+                color = detailColor.copy(alpha = 0.45f),
+                topLeft = Offset(rim / 2f, rim / 2f),
+                size = Size(size.width - rim, size.height - rim),
+                cornerRadius = outerCr,
+                style = Stroke(width = rim)
+            )
+        }
+
+        GifFrameStyle.SOLAR_ECLIPSE -> {
+            val bezelW = 6.dp.toPx()
+            val outerR = (size.minDimension / 2f) - bezelW / 2f
+            val eclipseBase = if (onLightSurface) Color(0xFF141724).copy(alpha = 0.25f) else Color(0xFF040308).copy(alpha = 0.94f)
+            drawCircle(
+                color = eclipseBase,
+                radius = outerR,
+                center = center,
+                style = Stroke(width = bezelW)
+            )
+            // Soft warm halo corona hugging one arc
+            val coronaR = (size.minDimension / 2f) - 2.6.dp.toPx()
+            rotate(degrees = sweepAngle, pivot = center) {
+                drawCircle(
+                    brush = Brush.sweepGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            accent.copy(alpha = 0.14f),
+                            accent.copy(alpha = 0.78f * glow.coerceAtLeast(0.65f)),
+                            StudioWhite,
+                            BlynkLavender.copy(alpha = 0.85f),
+                            Color.Transparent,
+                            Color.Transparent
+                        ),
+                        center = center
+                    ),
+                    radius = coronaR,
+                    center = center,
+                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            // Crisp dark-moon inner edge
+            drawCircle(
+                color = StudioWhite.copy(alpha = 0.40f),
+                radius = (size.minDimension / 2f) - bezelW,
+                center = center,
+                style = Stroke(width = 1.dp.toPx())
+            )
+        }
+
+        GifFrameStyle.DIAMOND_CUT -> {
+            val outerStroke = 2.4.dp.toPx()
+            val outerPath = buildChamferOctagonPath(
+                width = size.width,
+                height = size.height,
+                inset = outerStroke / 2f,
+                cutRatio = 0.28f
+            )
+            drawPath(
+                path = outerPath,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        StudioWhite.copy(alpha = 0.92f),
+                        accent.copy(alpha = 0.95f),
+                        BlynkLavender.copy(alpha = 0.85f),
+                        accent.copy(alpha = 0.75f)
+                    )
+                ),
+                style = Stroke(width = outerStroke, join = StrokeJoin.Miter)
+            )
+            val innerPath = buildChamferOctagonPath(
+                width = size.width,
+                height = size.height,
+                inset = 5.dp.toPx(),
+                cutRatio = 0.28f
+            )
+            drawPath(
+                path = innerPath,
+                color = StudioWhite.copy(alpha = 0.72f),
+                style = Stroke(width = 1.1.dp.toPx(), join = StrokeJoin.Miter)
+            )
+            // Corner facet diagonals linking outer and inner bevels
+            val outerCut = size.minDimension * 0.28f
+            val innerInset = 5.dp.toPx()
+            val innerCut = (size.minDimension - innerInset * 2f) * 0.28f
+            val facetColor = accent.copy(alpha = 0.75f)
+            val facetStroke = 1.dp.toPx()
+            drawLine(facetColor, Offset(outerCut, 0f), Offset(innerInset + innerCut, innerInset), facetStroke)
+            drawLine(facetColor, Offset(size.width - outerCut, 0f), Offset(size.width - innerInset - innerCut, innerInset), facetStroke)
+            drawLine(facetColor, Offset(outerCut, size.height), Offset(innerInset + innerCut, size.height - innerInset), facetStroke)
+            drawLine(facetColor, Offset(size.width - outerCut, size.height), Offset(size.width - innerInset - innerCut, size.height - innerInset), facetStroke)
         }
     }
 }

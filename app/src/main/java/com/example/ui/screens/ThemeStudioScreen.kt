@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -86,6 +87,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.DeviceAccentPresets
 import com.example.data.model.DeviceProfile
 import com.example.data.model.GifAnimationAsset
@@ -105,6 +107,7 @@ import com.example.ui.theme.OledObsidian
 import com.example.ui.theme.StudioWhite
 import com.example.ui.theme.TechnicalSlate
 import com.example.ui.theme.enterStagger
+import com.example.ui.theme.forDarkLabelContrast
 import com.example.ui.theme.pressScale
 import com.example.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.launch
@@ -159,17 +162,15 @@ fun ThemeStudioScreen(
         // Minimalist Header
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "Theme",
+                text = stringResource(R.string.theme_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = StudioWhite
             )
             Text(
-                text = if (selectedDevice != null) {
-                    "Popup finish, color & motion"
-                } else {
-                    "Customize your audio popup cards"
-                },
+                text = stringResource(
+                    if (selectedDevice != null) R.string.theme_subtitle_selected else R.string.theme_subtitle_empty
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TechnicalSlate
             )
@@ -181,7 +182,7 @@ fun ThemeStudioScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(26.dp))
                     .background(MatteCarbon)
-                    .border(1.dp, MachinedBorder.copy(alpha = 0.45f), RoundedCornerShape(26.dp))
+                    .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(26.dp))
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -204,7 +205,7 @@ fun ThemeStudioScreen(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Add Device", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_add_device), fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -313,7 +314,7 @@ fun ThemeStudioScreen(
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = if (chosen) chipAccent.copy(alpha = 0.50f) else MachinedBorder.copy(alpha = 0.40f),
+                                    color = if (chosen) chipAccent.copy(alpha = 0.65f) else MachinedBorder.copy(alpha = 0.85f),
                                     shape = RoundedCornerShape(999.dp)
                                 )
                                 .padding(horizontal = 14.dp),
@@ -449,7 +450,7 @@ fun ThemeStudioScreen(
                         ) {
                             Icon(Icons.Default.Layers, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(7.dp))
-                            Text("Preview", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.action_preview), fontWeight = FontWeight.SemiBold)
                         }
 
                         val pairingBtnInteraction = remember { MutableInteractionSource() }
@@ -481,10 +482,12 @@ fun ThemeStudioScreen(
                                     modifier = Modifier.size(17.dp)
                                 )
                                 Text(
-                                    text = "Pairing FX",
+                                    text = stringResource(R.string.action_pair_animation),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = previewInk,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -505,7 +508,7 @@ fun ThemeStudioScreen(
                 .enterStagger(1, distanceDp = 10f)
                 .clip(RoundedCornerShape(999.dp))
                 .background(MatteCarbon)
-                .border(1.dp, MachinedBorder.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(999.dp))
                 .padding(4.dp)
         ) {
             Row(
@@ -599,7 +602,7 @@ fun ThemeStudioScreen(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(24.dp))
                                 .background(MatteCarbon)
-                                .border(1.dp, MachinedBorder.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+                                .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(24.dp))
                                 .padding(vertical = 18.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
@@ -615,7 +618,7 @@ fun ThemeStudioScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "Card Finish",
+                                        text = stringResource(R.string.label_card_finish),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = StudioWhite
@@ -623,10 +626,10 @@ fun ThemeStudioScreen(
                                     Text(
                                         text = "${PopupCardLook.entries.size}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = activeAccent,
+                                        color = activeAccent.forDarkLabelContrast(),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(999.dp))
-                                            .background(activeAccent.copy(alpha = 0.14f))
+                                            .background(activeAccent.copy(alpha = 0.16f))
                                             .padding(horizontal = 7.dp, vertical = 2.dp)
                                     )
                                 }
@@ -667,13 +670,13 @@ fun ThemeStudioScreen(
                             }
                         }
 
-                        // Quiet Single-Row Adaptive Glow Tile
+                        // Match room lighting toggle row
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(22.dp))
                                 .background(MatteCarbon)
-                                .border(1.dp, MachinedBorder.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                                .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(22.dp))
                                 .padding(horizontal = 18.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -689,26 +692,26 @@ fun ThemeStudioScreen(
                                     modifier = Modifier
                                         .size(38.dp)
                                         .clip(CircleShape)
-                                        .background(activeAccent.copy(alpha = 0.14f)),
+                                        .background(activeAccent.copy(alpha = 0.16f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.LightMode,
                                         contentDescription = null,
-                                        tint = activeAccent,
+                                        tint = activeAccent.forDarkLabelContrast(),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "Adaptive Glow",
+                                        text = stringResource(R.string.label_match_room_lighting),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = StudioWhite
                                     )
                                     Text(
                                         text = if (ambientLightState.isSensorAvailable) {
-                                            "Matches room light · ${ambientLightState.lux.roundToInt()} lx"
+                                            "Adapts card glow · ${ambientLightState.lux.roundToInt()} lx"
                                         } else {
                                             "Light sensor unavailable"
                                         },
@@ -743,7 +746,7 @@ fun ThemeStudioScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(24.dp))
                             .background(MatteCarbon)
-                            .border(1.dp, MachinedBorder.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+                            .border(1.dp, MachinedBorder.copy(alpha = 0.90f), RoundedCornerShape(24.dp))
                             .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
@@ -765,10 +768,10 @@ fun ThemeStudioScreen(
                                 Text(
                                     text = "${DeviceAccentPresets.all.size}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = activeAccent,
+                                    color = activeAccent.forDarkLabelContrast(),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(activeAccent.copy(alpha = 0.14f))
+                                        .background(activeAccent.copy(alpha = 0.16f))
                                         .padding(horizontal = 7.dp, vertical = 2.dp)
                                 )
                             }
